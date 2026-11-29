@@ -628,7 +628,7 @@ export const AyarlarPage: React.FC = () => {
               type={showSessionKey ? 'text' : 'password'}
               className="kokiz-input"
               style={{ paddingRight: 42 }}
-              placeholder="İsteğe bağlı Gemini API anahtarı (AIza... veya AQ....)"
+              placeholder="İsteğe bağlı Gemini API anahtarı (AIza...)"
               value={sessionKeyInput}
               onChange={(e) => setSessionKeyInput(e.target.value)}
               autoComplete="off"

@@ -153,8 +153,11 @@ function formatGeminiHttpError(status: number, apiMessage?: string, modelName?: 
   if (status === 400) {
     return `HTTP 400: Geçersiz istek veya model parametresi${detail}`;
   }
-  if (status === 401 || status === 403) {
-    return `HTTP ${status}: API anahtarı geçersiz veya yetkisiz${detail}`;
+  if (status === 401) {
+    return `HTTP 401: Gemini API anahtarı geçersiz veya eksik. Lütfen geçerli bir anahtar girin${detail}`;
+  }
+  if (status === 403) {
+    return `HTTP 403: Bu API anahtarının Gemini API erişim izni yok, alan adı kısıtlamasına takılıyor veya anahtar devre dışı. Google AI Studio'dan aldığın Gemini API anahtarını ve izinlerini kontrol et${detail}`;
   }
   if (status === 404) {
     return `HTTP 404: Model (${modelLabel}) bulunamadı veya erişilemiyor${detail}`;
@@ -189,13 +192,8 @@ function extractFirebaseErrorStatus(err: unknown): number | undefined {
   return undefined;
 }
 
-function isVertexExpressKey(apiKey: string): boolean {
-  return apiKey.trim().startsWith('AQ.');
-}
-
-async function fetchModelEndpoint(
-  endpointUrl: string,
-  headers: Record<string, string>,
+async function fetchGeminiForModel(
+  apiKey: string,
   modelName: string,
   systemInstruction: string,
   contents: GeminiTurn[],
@@ -215,16 +213,22 @@ async function fetchModelEndpoint(
       generationConfig.responseMimeType = 'application/json';
     }
 
-    const response = await fetch(endpointUrl, {
-      method: 'POST',
-      headers,
-      signal: controller?.signal,
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents,
-        generationConfig
-      })
-    });
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        signal: controller?.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents,
+          generationConfig
+        })
+      }
+    );
 
     if (!response.ok) {
       let apiMessage = '';
@@ -270,53 +274,6 @@ async function fetchModelEndpoint(
       globalThis.clearTimeout(timeoutId);
     }
   }
-}
-
-async function fetchGeminiForModel(
-  apiKey: string,
-  modelName: string,
-  systemInstruction: string,
-  contents: GeminiTurn[],
-  options?: { jsonMode?: boolean; temperature?: number }
-): Promise<string> {
-  if (isVertexExpressKey(apiKey)) {
-    const encodedKey = encodeURIComponent(apiKey);
-    const jsonHeaders = { 'Content-Type': 'application/json' };
-    try {
-      return await fetchModelEndpoint(
-        `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${modelName}:generateContent?key=${encodedKey}`,
-        jsonHeaders,
-        modelName,
-        systemInstruction,
-        contents,
-        options
-      );
-    } catch (err) {
-      if (err instanceof GeminiApiError && err.status === 404) {
-        return await fetchModelEndpoint(
-          `https://aiplatform.googleapis.com/v1/publishers/google/models/${modelName}:generateContent?key=${encodedKey}`,
-          jsonHeaders,
-          modelName,
-          systemInstruction,
-          contents,
-          options
-        );
-      }
-      throw err;
-    }
-  }
-
-  return await fetchModelEndpoint(
-    `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
-    {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey
-    },
-    modelName,
-    systemInstruction,
-    contents,
-    options
-  );
 }
 
 async function fetchGeminiWithKey(
