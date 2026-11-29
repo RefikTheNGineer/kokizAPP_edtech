@@ -189,8 +189,13 @@ function extractFirebaseErrorStatus(err: unknown): number | undefined {
   return undefined;
 }
 
-async function fetchGeminiForModel(
-  apiKey: string,
+function isVertexExpressKey(apiKey: string): boolean {
+  return apiKey.trim().startsWith('AQ.');
+}
+
+async function fetchModelEndpoint(
+  endpointUrl: string,
+  headers: Record<string, string>,
   modelName: string,
   systemInstruction: string,
   contents: GeminiTurn[],
@@ -210,22 +215,16 @@ async function fetchGeminiForModel(
       generationConfig.responseMimeType = 'application/json';
     }
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey
-        },
-        signal: controller?.signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents,
-          generationConfig
-        })
-      }
-    );
+    const response = await fetch(endpointUrl, {
+      method: 'POST',
+      headers,
+      signal: controller?.signal,
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents,
+        generationConfig
+      })
+    });
 
     if (!response.ok) {
       let apiMessage = '';
@@ -271,6 +270,53 @@ async function fetchGeminiForModel(
       globalThis.clearTimeout(timeoutId);
     }
   }
+}
+
+async function fetchGeminiForModel(
+  apiKey: string,
+  modelName: string,
+  systemInstruction: string,
+  contents: GeminiTurn[],
+  options?: { jsonMode?: boolean; temperature?: number }
+): Promise<string> {
+  if (isVertexExpressKey(apiKey)) {
+    const encodedKey = encodeURIComponent(apiKey);
+    const jsonHeaders = { 'Content-Type': 'application/json' };
+    try {
+      return await fetchModelEndpoint(
+        `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${modelName}:generateContent?key=${encodedKey}`,
+        jsonHeaders,
+        modelName,
+        systemInstruction,
+        contents,
+        options
+      );
+    } catch (err) {
+      if (err instanceof GeminiApiError && err.status === 404) {
+        return await fetchModelEndpoint(
+          `https://aiplatform.googleapis.com/v1/publishers/google/models/${modelName}:generateContent?key=${encodedKey}`,
+          jsonHeaders,
+          modelName,
+          systemInstruction,
+          contents,
+          options
+        );
+      }
+      throw err;
+    }
+  }
+
+  return await fetchModelEndpoint(
+    `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
+    {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey
+    },
+    modelName,
+    systemInstruction,
+    contents,
+    options
+  );
 }
 
 async function fetchGeminiWithKey(
