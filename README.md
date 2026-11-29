@@ -21,7 +21,7 @@
 
 ### [Google AI Studio Projesi](https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777?fullscreenApplet=true)
 
-[[https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777?fullscreenApplet=true](https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777)]([https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777?fullscreenApplet=true](https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777))
+[[[https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777?fullscreenApplet=true](https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777)]([https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777?fullscreenApplet=true](https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777))](https://ai.studio/apps/3bbdb1bc-c6c9-41e5-9aa3-32ac1a782777)
 
 ---
 
